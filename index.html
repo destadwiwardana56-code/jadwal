@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jadwal Calon Taruna</title>
+<meta name="claude:search" content="Pencatat jadwal harian untuk salat, mengaji, dan latihan fisik seperti lari dan push up. Centang kegiatan, ubah jam dan target, lalu lihat rekap tujuh hari.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef0e8;--card:#fbfcf7;--ink:#1d2a1f;--soft:#5b6857;--line:#cbd1c0;--army:#3f5b36;--on:#fff;--gold:#a9781c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141a14;--card:#1d261d;--ink:#e8ecdf;--soft:#a3ad9b;--line:#364235;--army:#9dbb7c;--on:#141a14;--gold:#e0b354}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141a14;--card:#1d261d;--ink:#e8ecdf;--soft:#a3ad9b;--line:#364235;--army:#9dbb7c;--on:#141a14;--gold:#e0b354}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+main{max-width:40rem;margin:auto;padding:1.25rem 1rem 3rem}
+h1,h2{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.1;margin:0}
+h1{font-size:2.4rem}h2{font-size:1.5rem;margin:1.75rem 0 .5rem;border-bottom:3px solid var(--army);padding-bottom:.25rem}
+p{margin:.25rem 0;color:var(--soft)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.4rem .5rem;min-width:0}
+button{cursor:pointer}.main{background:var(--army);color:var(--on);border-color:var(--army);font-weight:600}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+progress{width:100%;height:.8rem;accent-color:var(--army)}
+.row{display:grid;grid-template-columns:auto 6.4rem 1fr auto;gap:.5rem;align-items:center;padding:.4rem 0;border-bottom:1px solid var(--line)}
+.row input[type=checkbox]{width:1.4rem;height:1.4rem;accent-color:var(--army)}
+.row .text{width:100%;border-color:transparent;background:transparent}
+.done .text{text-decoration:line-through;color:var(--soft)}
+.add{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}.add input[type=text]{flex:1 1 10rem}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
+.week div{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:.35rem 0;font-size:.85rem}
+.week b{display:block;font-size:1rem;color:var(--army)}
+</style>
+</head>
+<body>
+<main>
+<h1>Jadwal Calon Taruna</h1>
+<p>Jaga ibadah, latih fisik, sedikit demi sedikit setiap hari.</p>
+<p><label>Tanggal <input type="date" id="date"></label></p>
+<p id="status" role="status"></p><p id="score"></p><progress id="bar" max="100" value="0" aria-label="Progres hari ini"></progress>
+<div id="lists"></div>
+<h2>Tambah kegiatan</h2>
+<form class="add" id="form">
+<select id="cat" aria-label="Kategori"></select>
+<input type="time" id="time" aria-label="Jam" required>
+<input type="text" id="name" aria-label="Nama kegiatan" placeholder="Contoh: renang 200 m" required>
+<button class="main">Tambah</button>
+</form>
+<h2>Rekap 7 hari</h2>
+<div class="week" id="week"></div>
+<h2>Catatan latihan</h2>
+<p>Pemanasan dulu, naikkan target pelan-pelan, sisakan minimal 1 hari istirahat per minggu, dan tidur 8–10 jam. Berhenti jika nyeri dada, pusing, atau sendi sakit.</p>
+<p>Jam salat di sini hanya contoh. Sesuaikan dengan jadwal resmi daerahmu.</p>
+</main>
+<script>
+const CATS=["Salat","Mengaji","Olahraga"];
+const DEF=[[0,"04:45","Subuh"],[0,"12:15","Zuhur"],[0,"15:40","Asar"],[0,"18:20","Magrib"],[0,"19:35","Isya"],
+[1,"05:10","Ngaji pagi: 2 halaman"],[1,"18:40","Ngaji malam: 2 halaman"],
+[2,"05:30","Lari 2 km"],[2,"16:15","Push up 3 × 10"],[2,"16:25","Sit up 3 × 15"],[2,"16:35","Pull up 3 × semampunya"],[2,"16:45","Shuttle run 3 putaran"]];
+let data={items:DEF.map((d,i)=>({id:i,c:d[0],t:d[1],n:d[2]})),log:{}};
+try{const s=JSON.parse(localStorage.getItem("taruna"));if(s&&s.items)data=s}catch(e){}
+const $=id=>document.getElementById(id);
+const keep=()=>{try{localStorage.setItem("taruna",JSON.stringify(data));return true}catch(e){return false}};
+const save=()=>{$("status").textContent=keep()?"Tersimpan di browser ini ✓":"Belum bisa menyimpan. Buka lewat Chrome biasa."};
+const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$("date").value=iso(new Date());
+CATS.forEach((c,i)=>$("cat").add(new Option(c,i)));
+const pct=day=>{const l=data.log[day]||[];return data.items.length?Math.round(data.items.filter(x=>l.includes(x.id)).length/data.items.length*100):0};
+function stats(){
+ const day=$("date").value,p=pct(day);
+ $("score").textContent="Selesai hari ini: "+p+"%";$("bar").value=p;
+ $("week").innerHTML="";
+ for(let i=6;i>=0;i--){const d=new Date(day+"T12:00");d.setDate(d.getDate()-i);
+  const el=document.createElement("div");el.textContent=d.toLocaleDateString("id-ID",{weekday:"short"});
+  const b=document.createElement("b");b.textContent=pct(iso(d))+"%";el.append(b);$("week").append(el)}
+}
+function render(){
+ const day=$("date").value,box=$("lists");box.innerHTML="";
+ CATS.forEach((c,ci)=>{
+  const h=document.createElement("h2");h.textContent=c;box.append(h);
+  data.items.filter(x=>x.c==ci).sort((a,b)=>a.t.localeCompare(b.t)).forEach(x=>{
+   const r=document.createElement("div");r.className="row";
+   r.innerHTML='<input type="checkbox" aria-label="Selesai"><input type="time" aria-label="Jam"><input type="text" class="text" aria-label="Kegiatan"><button aria-label="Hapus">✕</button>';
+   const [ck,tm,tx,del]=r.children;
+   tm.value=x.t;tx.value=x.n;ck.checked=(data.log[day]||[]).includes(x.id);r.classList.toggle("done",ck.checked);
+   ck.onchange=()=>{const s=new Set(data.log[day]||[]);ck.checked?s.add(x.id):s.delete(x.id);data.log[day]=[...s];r.classList.toggle("done",ck.checked);save();stats()};
+   tm.onchange=()=>{x.t=tm.value;save()};
+   tx.onchange=()=>{x.n=tx.value;save()};
+   del.onclick=()=>{if(del.textContent==="✕"){del.textContent="Hapus?";return}data.items=data.items.filter(y=>y!==x);save();render()};
+   box.append(r)})});
+ stats();
+}
+$("date").onchange=()=>{if(!$("date").value)$("date").value=iso(new Date());render()};
+$("form").onsubmit=e=>{e.preventDefault();data.items.push({id:Date.now(),c:+$("cat").value,t:$("time").value,n:$("name").value});save();e.target.reset();render()};
+render();
+save();
+</script>
+</body>
+</html>
